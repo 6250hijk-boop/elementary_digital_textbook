@@ -404,15 +404,63 @@
       return alert("모둠 코드를 입력해주세요.");
     }
 
-    // 관리자 모드 접속 분기 (admin)
-    if (rawTeamCode.toLowerCase() === "admin") {
+    // 총괄 관리자 모드 접속 분기 (admin0526)
+    if (rawTeamCode.toLowerCase() === "admin0526") {
+      localStorage.setItem("elementary_isSuperAdmin", "true");
       localStorage.setItem("elementary_isAdmin", "true");
+      localStorage.setItem("elementary_adminId", "admin0526");
+      localStorage.setItem("elementary_studentId", "admin0526");
+      localStorage.setItem("elementary_studentName", "총괄 관리자");
+      localStorage.setItem("elementary_teamCode", "admin0526");
+      alert("총괄 관리자(admin0526) 모드로 접속합니다.");
+      window.location.href = "superadmin.html";
+      return;
+    }
+
+    // 기존 기본 관리자 모드 접속 분기 (admin)
+    if (rawTeamCode.toLowerCase() === "admin") {
+      localStorage.removeItem("elementary_isSuperAdmin");
+      localStorage.setItem("elementary_isAdmin", "true");
+      localStorage.setItem("elementary_adminId", "admin");
+      localStorage.setItem("elementary_adminSchool", "");
       localStorage.setItem("elementary_studentId", "admin");
       localStorage.setItem("elementary_studentName", "선생님(관리자)");
       localStorage.setItem("elementary_teamCode", "admin");
       alert("관리자 모드로 접속합니다.\n관리자 페이지로 이동합니다.");
       window.location.href = "admin.html";
       return;
+    }
+
+    // 학교별 생성된 관리자 계정(admins 컬렉션) 여부 확인
+    try {
+      let adminSnap = await getDoc(doc(db, "admins", rawTeamCode));
+      if (!adminSnap.exists() && rawTeamCode !== rawTeamCode.toLowerCase()) {
+        adminSnap = await getDoc(doc(db, "admins", rawTeamCode.toLowerCase()));
+      }
+      if (adminSnap.exists()) {
+        const ad = adminSnap.data() || {};
+        if (ad.active === false) {
+          return alert("현재 일시 중지된 관리자 계정입니다.\n총괄 관리자에게 문의해주세요.");
+        }
+        const reqPw = String(ad.password || "").trim();
+        if (reqPw && studentName !== reqPw) {
+          return alert("비밀번호가 설정된 관리자 계정입니다.\n아래 '내 별명' 칸에 관리자 비밀번호를 입력해주세요.");
+        }
+        const aid = ad.adminId || adminSnap.id;
+        const schoolName = ad.schoolName || aid;
+        localStorage.removeItem("elementary_isSuperAdmin");
+        localStorage.setItem("elementary_isAdmin", "true");
+        localStorage.setItem("elementary_adminId", aid);
+        localStorage.setItem("elementary_adminSchool", schoolName);
+        localStorage.setItem("elementary_studentId", aid);
+        localStorage.setItem("elementary_studentName", ad.teacherName || `${schoolName}(관리자)`);
+        localStorage.setItem("elementary_teamCode", aid);
+        alert(`[${schoolName}] 관리자 모드로 접속합니다.`);
+        window.location.href = "admin.html";
+        return;
+      }
+    } catch (adminErr) {
+      console.warn("Admin lookup skipped:", adminErr);
     }
 
     if (!studentName) {

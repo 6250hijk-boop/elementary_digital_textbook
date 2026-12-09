@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>총괄 관리자 (admin0526) - 학교별 관리자 계정 관리</title>
+  <link rel="stylesheet" href="fonts.css">
+  <style>
+    :root {
+      --primary: #1B5E20;
+      --primary-light: #2E7D32;
+      --accent: #0284C7;
+      --bg: #F4F7F6;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'GmarketSans', 'Noto Sans KR', sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 24px 16px 60px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #1B5E20 0%, #0F766E 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 10px 25px rgba(27, 94, 32, 0.18);
+      margin-bottom: 24px;
+    }
+    header h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: 6px; }
+    header p { font-size: 0.92rem; opacity: 0.92; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-light); }
+    .btn-sky { background: var(--accent); color: #fff; }
+    .btn-sky:hover { background: #0369A1; }
+    .btn-white { background: #fff; color: var(--primary); }
+    .btn-white:hover { background: #F1F5F9; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-outline:hover { background: #F8FAFC; }
+    .btn-danger { background: #FEE2E2; color: var(--danger); border: 1px solid #FECACA; }
+    .btn-danger:hover { background: #FECACA; }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 8px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    }
+    .stat-label { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .stat-val { font-size: 1.65rem; font-weight: 800; color: var(--primary); }
+    .stat-val.sky { color: var(--accent); }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      margin-bottom: 22px;
+    }
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; line-height: 1.5; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus { border-color: var(--primary); }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .default-admin-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #F0FDF4;
+      border: 1.5px solid #BBF7D0;
+      border-radius: 14px;
+      padding: 16px 20px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    th, td { padding: 13px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; vertical-align: middle; }
+    th { background: #F8FAFC; color: #475569; font-weight: 700; font-size: 0.84rem; }
+    tr:hover td { background: #FAFCFF; }
+
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .code-pill:hover { background: #DBEAFE; }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-active { background: #DCFCE7; color: #166534; }
+    .badge-inactive { background: #F1F5F9; color: #64748B; }
+    .badge-pw { background: #FEF3C7; color: #92400E; }
+
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+    .empty-row { text-align: center; padding: 36px 16px; color: var(--muted); }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .search-bar input {
+      padding: 8px 12px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      min-width: 220px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>총괄 관리자 페이지 (admin0526)</h1>
+      <p>여러 학교·학급에서 독립적으로 사용할 관리자 계정을 생성하고 관리합니다. 기존 기본 <strong>admin</strong> 데이터는 그대로 유지됩니다.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-white" onclick="openSchoolAdmin('admin', '기본 관리자 (admin)', '선생님(관리자)')">기본 admin 페이지 열기</button>
+      <button class="btn btn-outline" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.35);" onclick="logoutSuperAdmin()">로그아웃</button>
+    </div>
+  </header>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">생성된 학교 관리자 계정</div>
+      <div class="stat-val" id="statAdminCount">0개</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">전체 개설 모둠 수</div>
+      <div class="stat-val sky" id="statTeamCount">0개</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">전체 참여 학생 수</div>
+      <div class="stat-val sky" id="statStudentCount">0명</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">기존 기본 admin 현황</div>
+      <div class="stat-val" id="statDefaultSummary" style="font-size:1.15rem; padding-top:6px;">0모둠 · 0명</div>
+    </div>
+  </div>
+
+  <!-- 새 학교 관리자 계정 생성 -->
+  <section class="card">
+    <div class="card-title">새 학교 관리자 계정 생성</div>
+    <p class="card-sub">
+      생성한 <strong>관리자 접속 코드</strong>를 첫 화면(로그인)의 <strong>모둠 코드</strong> 칸에 입력하면 해당 학교 전용 관리자 페이지로 입장합니다.<br>
+      비밀번호를 비워두면 코드만으로 바로 입장하며, 비밀번호를 설정하면 두 번째 칸(별명 칸)에 비밀번호를 입력해야 입장합니다.
+    </p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="newAdminId">관리자 접속 코드 (필수)</label>
+        <input type="text" id="newAdminId" placeholder="예: seoul01, hanbit52" autocomplete="off">
+        <div class="hint">영문/숫자/밑줄 권장 (공백 불가, admin·admin0526 제외)</div>
+      </div>
+      <div class="form-group">
+        <label for="newSchoolName">학교 / 학급명 (필수)</label>
+        <input type="text" id="newSchoolName" placeholder="예: 한빛초등학교 5학년 2반" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="newTeacherName">담당 선생님 성함 (선택)</label>
+        <input type="text" id="newTeacherName" placeholder="예: 김선생님" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="newPassword">비밀번호 (선택)</label>
+        <input type="text" id="newPassword" placeholder="비워두면 비밀번호 없이 입장" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="newMemo">메모 (선택)</label>
+        <input type="text" id="newMemo" placeholder="예: 1학기 연구수업용" autocomplete="off">
+      </div>
+    </div>
+    <button class="btn btn-primary" id="createAdminBtn" onclick="createSchoolAdmin()">+ 학교 관리자 계정 생성</button>
+  </section>
+
+  <!-- 기본 admin 안내 -->
+  <section class="card">
+    <div class="default-admin-box">
+      <div>
+        <div style="font-weight:800; font-size:1rem; color:#166534; margin-bottom:4px;">기존 기본 관리자 계정 (admin) — 그대로 유지</div>
+        <div style="font-size:0.86rem; color:#334155;">
+          기존에 사용하던 <strong>admin</strong> 계정과 기존 모둠·학생·설문 데이터는 변경 없이 그대로 보존됩니다.
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openSchoolAdmin('admin', '기본 관리자 (admin)', '선생님(관리자)')">기본 admin 열기</button>
+    </div>
+  </section>
+
+  <!-- 학교 관리자 목록 -->
+  <section class="card">
+    <div class="card-title">
+      <span>생성된 학교 관리자 계정 목록</span>
+      <div class="search-bar">
+        <input type="text" id="adminSearchInput" placeholder="코드, 학교명, 교사명 검색..." oninput="renderAdminList()">
+      </div>
+    </div>
+    <p class="card-sub">각 학교 관리자는 자신이 개설한 모둠과 소속 학생 데이터만 독립적으로 조회·관리합니다.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>접속 코드</th>
+            <th>학교 / 학급명</th>
+            <th>담당 교사</th>
+            <th>비밀번호</th>
+            <th>모둠 / 학생</th>
+            <th>메모</th>
+            <th>상태</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody id="adminListBody">
+          <tr><td colspan="8" class="empty-row">불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {
+    getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // 총괄 관리자 접근 확인
+  if (localStorage.getItem("elementary_isSuperAdmin") !== "true") {
+    alert("총괄 관리자(admin0526) 로그인 후 접근할 수 있습니다.");
+    window.location.href = "index.html";
+  }
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCdx4xwK3XIzgw_4hFEohnMe64dc4LDB00",
+    authDomain: "elemeelementary-textbook.firebaseapp.com",
+    projectId: "elemeelementary-textbook",
+    storageBucket: "elemeelementary-textbook.firebasestorage.app",
+    messagingSenderId: "713149004420",
+    appId: "1:713149004420:web:8483273681e16f5a8fa0d1",
+    measurementId: "G-TZT282J9E8"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  let adminsCache = [];
+  let teamsCache = [];
+  let studentsCache = [];
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  onSnapshot(collection(db, "admins"), (snap) => {
+    adminsCache = [];
+    snap.forEach(d => adminsCache.push({ id: d.id, ...d.data() }));
+    adminsCache.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    renderAdminList();
+  }, (err) => console.error("admins snapshot error:", err));
+
+  onSnapshot(collection(db, "teams"), (snap) => {
+    teamsCache = [];
+    snap.forEach(d => teamsCache.push({ id: d.id, ...d.data() }));
+    renderAdminList();
+  }, (err) => console.error("teams snapshot error:", err));
+
+  onSnapshot(collection(db, "students"), (snap) => {
+    studentsCache = [];
+    snap.forEach(d => {
+      if (d.id !== "admin") studentsCache.push({ id: d.id, ...d.data() });
+    });
+    renderAdminList();
+  }, (err) => console.error("students snapshot error:", err));
+
+  function getStatsForAdmin(adminId) {
+    const ownedTeams = teamsCache.filter(t =>
+      adminId === "admin"
+        ? (!t.adminId || t.adminId === "admin")
+        : t.adminId === adminId
+    );
+    const teamCodeSet = new Set(ownedTeams.map(t => t.teamCode || t.id));
+    const ownedStudents = studentsCache.filter(s => teamCodeSet.has(s.teamCode));
+    return { teamCount: ownedTeams.length, studentCount: ownedStudents.length };
+  }
+
+  window.renderAdminList = function() {
+    document.getElementById("statAdminCount").textContent = `${adminsCache.length}개`;
+    document.getElementById("statTeamCount").textContent = `${teamsCache.length}개`;
+    document.getElementById("statStudentCount").textContent = `${studentsCache.length}명`;
+
+    const defStats = getStatsForAdmin("admin");
+    document.getElementById("statDefaultSummary").textContent = `${defStats.teamCount}모둠 · ${defStats.studentCount}명`;
+
+    const q = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase();
+    const filtered = adminsCache.filter(a => {
+      if (!q) return true;
+      return (a.adminId || a.id || "").toLowerCase().includes(q)
+        || (a.schoolName || "").toLowerCase().includes(q)
+        || (a.teacherName || "").toLowerCase().includes(q)
+        || (a.memo || "").toLowerCase().includes(q);
+    });
+
+    const tbody = document.getElementById("adminListBody");
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-row">${q ? "검색 결과가 없습니다." : "아직 생성된 학교 관리자 계정이 없습니다. 위 양식에서 새 계정을 생성해 주세요."}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(a => {
+      const aid = a.adminId || a.id;
+      const stats = getStatsForAdmin(aid);
+      const isActive = a.active !== false;
+      const hasPw = !!(a.password && String(a.password).trim());
+      return `
+        <tr>
+          <td>
+            <span class="code-pill" title="클릭하여 접속 코드 복사" onclick="copyCode('${escapeHtml(aid)}')">${escapeHtml(aid)}</span>
+          </td>
+          <td><strong>${escapeHtml(a.schoolName || "-")}</strong></td>
+          <td>${escapeHtml(a.teacherName || "-")}</td>
+          <td>${hasPw ? `<span class="badge badge-pw">설정됨 (${escapeHtml(a.password)})</span>` : `<span style="color:#94A3B8;font-size:0.82rem;">없음</span>`}</td>
+          <td><strong>${stats.teamCount}</strong>모둠 · <strong>${stats.studentCount}</strong>명</td>
+          <td style="color:#64748B;max-width:180px;">${escapeHtml(a.memo || "-")}</td>
+          <td><span class="badge ${isActive ? "badge-active" : "badge-inactive"}">${isActive ? "활성" : "비활성"}</span></td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn btn-sky btn-sm" onclick="openSchoolAdmin('${escapeHtml(aid)}', '${escapeHtml(a.schoolName || aid)}', '${escapeHtml(a.teacherName || "")}')">관리자 열기</button>
+              <button class="btn btn-outline btn-sm" onclick="editSchoolAdmin('${escapeHtml(aid)}')">수정</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleAdminActive('${escapeHtml(aid)}', ${isActive})">${isActive ? "중지" : "활성"}</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteSchoolAdmin('${escapeHtml(aid)}')">삭제</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  };
+
+  window.copyCode = function(code) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(() => alert(`접속 코드 [${code}]가 복사되었습니다.`));
+    } else {
+      prompt("접속 코드를 복사하세요:", code);
+    }
+  };
+
+  window.createSchoolAdmin = async function() {
+    const idEl = document.getElementById("newAdminId");
+    const schoolEl = document.getElementById("newSchoolName");
+    const teacherEl = document.getElementById("newTeacherName");
+    const pwEl = document.getElementById("newPassword");
+    const memoEl = document.getElementById("newMemo");
+
+    const rawId = (idEl.value || "").trim();
+    const schoolName = (schoolEl.value || "").trim();
+    const teacherName = (teacherEl.value || "").trim();
+    const password = (pwEl.value || "").trim();
+    const memo = (memoEl.value || "").trim();
+
+    if (!rawId) return alert("관리자 접속 코드를 입력해주세요.");
+    if (/\s/.test(rawId) || rawId.includes("/")) return alert("접속 코드에는 공백이나 '/'를 사용할 수 없습니다.");
+    if (["admin", "admin0526", "test"].includes(rawId.toLowerCase())) {
+      return alert("admin, admin0526, test는 예약된 코드이므로 사용할 수 없습니다.");
+    }
+    if (!schoolName) return alert("학교 / 학급명을 입력해주세요.");
+
+    const existing = adminsCache.find(a => (a.adminId || a.id).toLowerCase() === rawId.toLowerCase());
+    if (existing && !confirm(`이미 [${existing.adminId || existing.id}] 계정이 존재합니다. 정보를 덮어쓸까요?`)) {
+      return;
+    }
+
+    const btn = document.getElementById("createAdminBtn");
+    btn.disabled = true;
+    btn.textContent = "생성 중...";
+    try {
+      await setDoc(doc(db, "admins", rawId), {
+        adminId: rawId,
+        schoolName,
+        teacherName,
+        password,
+        memo,
+        active: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      idEl.value = "";
+      schoolEl.value = "";
+      teacherEl.value = "";
+      pwEl.value = "";
+      memoEl.value = "";
+      alert(`학교 관리자 계정 [${rawId}] (${schoolName})이(가) 생성되었습니다!\n\n첫 화면 모둠 코드 칸에 '${rawId}'를 입력하면 전용 관리자 페이지로 입장합니다.`);
+    } catch (err) {
+      console.error(err);
+      alert("계정 생성 실패: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ 학교 관리자 계정 생성";
+    }
+  };
+
+  window.editSchoolAdmin = async function(aid) {
+    const target = adminsCache.find(a => (a.adminId || a.id) === aid);
+    if (!target) return;
+    const schoolName = prompt(`[${aid}] 학교 / 학급명:`, target.schoolName || "");
+    if (schoolName === null) return;
+    if (!schoolName.trim()) return alert("학교 / 학급명은 비워둘 수 없습니다.");
+
+    const teacherName = prompt(`[${aid}] 담당 선생님 성함 (선택):`, target.teacherName || "");
+    if (teacherName === null) return;
+
+    const password = prompt(`[${aid}] 비밀번호 (비워두면 비밀번호 없이 입장):`, target.password || "");
+    if (password === null) return;
+
+    const memo = prompt(`[${aid}] 메모 (선택):`, target.memo || "");
+    if (memo === null) return;
+
+    try {
+      await updateDoc(doc(db, "admins", aid), {
+        schoolName: schoolName.trim(),
+        teacherName: teacherName.trim(),
+        password: password.trim(),
+        memo: memo.trim(),
+        updatedAt: serverTimestamp()
+      });
+      alert(`[${aid}] 정보가 수정되었습니다.`);
+    } catch (err) {
+      console.error(err);
+      alert("수정 실패: " + err.message);
+    }
+  };
+
+  window.toggleAdminActive = async function(aid, currentActive) {
+    const next = !currentActive;
+    const msg = next
+      ? `[${aid}] 관리자 계정을 다시 활성화할까요?`
+      : `[${aid}] 관리자 계정을 일시 중지할까요? (로그인만 차단되며 데이터는 유지됩니다)`;
+    if (!confirm(msg)) return;
+    try {
+      await updateDoc(doc(db, "admins", aid), {
+        active: next,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      console.error(err);
+      alert("상태 변경 실패: " + err.message);
+    }
+  };
+
+  window.deleteSchoolAdmin = async function(aid) {
+    if (!confirm(`[${aid}] 학교 관리자 계정을 삭제할까요?\n(해당 계정의 로그인 권한만 삭제되며, 이미 개설된 모둠·학생 데이터는 안전하게 남아 있습니다.)`)) return;
+    try {
+      await deleteDoc(doc(db, "admins", aid));
+      alert(`[${aid}] 계정이 삭제되었습니다.`);
+    } catch (err) {
+      console.error(err);
+      alert("삭제 실패: " + err.message);
+    }
+  };
+
+  window.openSchoolAdmin = function(aid, schoolName, teacherName) {
+    localStorage.setItem("elementary_isAdmin", "true");
+    localStorage.setItem("elementary_adminId", aid);
+    localStorage.setItem("elementary_adminSchool", aid === "admin" ? "" : (schoolName || aid));
+    localStorage.setItem("elementary_studentId", aid);
+    localStorage.setItem("elementary_studentName", teacherName || (aid === "admin" ? "선생님(관리자)" : `${schoolName}(관리자)`));
+    localStorage.setItem("elementary_teamCode", aid);
+    window.location.href = "admin.html";
+  };
+
+  window.logoutSuperAdmin = function() {
+    localStorage.removeItem("elementary_isSuperAdmin");
+    localStorage.removeItem("elementary_isAdmin");
+    localStorage.removeItem("elementary_adminId");
+    localStorage.removeItem("elementary_adminSchool");
+    localStorage.removeItem("elementary_studentId");
+    localStorage.removeItem("elementary_teamCode");
+    window.location.href = "index.html";
+  };
+</script>
+</body>
+</html>

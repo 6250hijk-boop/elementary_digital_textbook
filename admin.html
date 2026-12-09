@@ -907,11 +907,12 @@
   <!-- 헤더 -->
   <header>
     <div class="admin-title-area">
-      <h1>선생님 관리자 모드 (실시간 모둠 8대 퀘스트 진도판)</h1>
-      <p>AI 자원순환 탐정단 • 실시간 학급 전체 모둠 진도 및 제출물 모니터링</p>
+      <h1>선생님 관리자 모드 (실시간 모둠 8대 퀘스트 진도판) <span id="adminSchoolBadge" style="display:none;font-size:0.72em;background:#E8F5E9;color:#1B5E20;padding:4px 10px;border-radius:999px;vertical-align:middle;margin-left:6px;"></span></h1>
+      <p id="adminSubtitle">AI 자원순환 탐정단 • 실시간 학급 전체 모둠 진도 및 제출물 모니터링</p>
     </div>
 
     <div class="header-btns">
+      <a id="backToSuperAdminBtn" href="superadmin.html" class="btn-action btn-ghost" style="display:none;border-color:#1B5E20;color:#1B5E20;">총괄 관리자(admin0526)</a>
       <a href="dashboard.html" class="btn-action btn-ghost" style="border-color:#38BDF8; color:#0284C7;">학급 공개 현황판</a>
       <button onclick="logoutAdmin()" class="btn-action btn-ghost" style="color:#C62828;border-color:#FFCDD2;">로그아웃</button>
     </div>
@@ -1471,11 +1472,69 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
+  const currentAdminId = localStorage.getItem("elementary_adminId") || "admin";
+  const currentAdminSchool = localStorage.getItem("elementary_adminSchool") || "";
+  const isDefaultAdmin = (currentAdminId === "admin");
+
+  if (currentAdminSchool) {
+    const badgeEl = document.getElementById("adminSchoolBadge");
+    if (badgeEl) {
+      badgeEl.textContent = `${currentAdminSchool} (${currentAdminId})`;
+      badgeEl.style.display = "inline-block";
+    }
+  }
+  if (localStorage.getItem("elementary_isSuperAdmin") === "true") {
+    const backBtn = document.getElementById("backToSuperAdminBtn");
+    if (backBtn) backBtn.style.display = "inline-flex";
+  }
+
+  let allTeamsCache = [];
+  let allStudentsCache = [];
+  let allUploadsCache = [];
+  let allLabelsCache = [];
+  let allMuseumCache = [];
+  let allPreSurveysCache = [];
+  let allPostSurveysCache = [];
+
   let teamsCache = [];
   let studentsCache = [];
   let uploadsCache = [];
   let labelsCache = [];
   let museumCache = [];
+  let preSurveysCache = [];
+  let postSurveysCache = [];
+  let myTeamCodeSet = new Set();
+  let otherSchoolTeamCodeSet = new Set();
+
+  function isTeamOwnedByCurrentAdmin(t) {
+    if (!t) return false;
+    return isDefaultAdmin ? (!t.adminId || t.adminId === "admin") : (t.adminId === currentAdminId);
+  }
+
+  function belongsToCurrentAdmin(teamCode) {
+    const tc = String(teamCode || "").trim();
+    if (!tc) return isDefaultAdmin;
+    if (myTeamCodeSet.has(tc)) return true;
+    const base = tc.includes("_") ? tc.split("_")[0] : tc;
+    if (myTeamCodeSet.has(base)) return true;
+    if (isDefaultAdmin && !otherSchoolTeamCodeSet.has(tc) && !otherSchoolTeamCodeSet.has(base)) return true;
+    return false;
+  }
+
+  function syncScopedCaches() {
+    teamsCache = allTeamsCache.filter(isTeamOwnedByCurrentAdmin);
+    myTeamCodeSet = new Set(teamsCache.map(t => String(t.teamCode || t.id)));
+    otherSchoolTeamCodeSet = new Set(
+      allTeamsCache.filter(t => !isTeamOwnedByCurrentAdmin(t)).map(t => String(t.teamCode || t.id))
+    );
+    studentsCache = allStudentsCache.filter(s => belongsToCurrentAdmin(s.teamCode));
+    uploadsCache = allUploadsCache.filter(u => belongsToCurrentAdmin(u.teamCode));
+    labelsCache = allLabelsCache.filter(l => belongsToCurrentAdmin(l.teamCode));
+    museumCache = allMuseumCache.filter(m => belongsToCurrentAdmin(m.teamCode));
+    preSurveysCache = allPreSurveysCache.filter(p => belongsToCurrentAdmin(p.teamCode));
+    postSurveysCache = allPostSurveysCache.filter(p => belongsToCurrentAdmin(p.teamCode));
+  }
+
   const questSubmittedMap = {}; // { teamCode: { q1: true, q2: true, ... } }
   const studentSubmittedMap = {}; // { studentId: { q1: true, q2: true, ... } }
   const questArtifactsMap = {}; // { teamCode: { q1: [...], q2: [...], ... } }
@@ -1537,10 +1596,11 @@
 
   // 사진 업로드(uploads) 실시간 구독
   onSnapshot(collection(db, "uploads"), (snapshot) => {
-    uploadsCache = [];
+    allUploadsCache = [];
     snapshot.forEach(d => {
-      uploadsCache.push({ id: d.id, ...d.data() });
+      allUploadsCache.push({ id: d.id, ...d.data() });
     });
+    syncScopedCaches();
     if (typeof currentModalTeamCode !== 'undefined' && currentModalTeamCode) {
       renderTeamPhotoGallery(currentModalTeamCode);
     }
@@ -1552,19 +1612,21 @@
 
   // 오류박물관(quest6_museum) 실시간 구독
   onSnapshot(collection(db, "quest6_museum"), (snapshot) => {
-    museumCache = [];
+    allMuseumCache = [];
     snapshot.forEach(d => {
-      museumCache.push({ id: d.id, ...d.data() });
+      allMuseumCache.push({ id: d.id, ...d.data() });
     });
+    syncScopedCaches();
     renderMuseumDashboard();
   }, (err) => console.warn("quest6_museum listener error:", err));
 
   // 라벨 데이터(labels) 실시간 구독
   onSnapshot(collection(db, "labels"), (snapshot) => {
-    labelsCache = [];
+    allLabelsCache = [];
     snapshot.forEach(d => {
-      labelsCache.push({ id: d.id, ...d.data() });
+      allLabelsCache.push({ id: d.id, ...d.data() });
     });
+    syncScopedCaches();
     if (typeof currentModalTeamCode !== 'undefined' && currentModalTeamCode) {
       renderTeamPhotoGallery(currentModalTeamCode);
     }
@@ -1575,11 +1637,18 @@
 
   // 모둠(Teams) 실시간 구독
   onSnapshot(collection(db, "teams"), (snapshot) => {
-    teamsCache = [];
+    allTeamsCache = [];
     snapshot.forEach(d => {
-      teamsCache.push({ id: d.id, ...d.data() });
+      allTeamsCache.push({ id: d.id, ...d.data() });
     });
+    syncScopedCaches();
     renderAll();
+    renderMuseumDashboard();
+    renderSurveyAnalytics();
+    if (typeof currentTabPhotosTeamCode !== 'undefined') {
+      renderTabPhotos(currentTabPhotosTeamCode);
+      renderTabPhotosTeamSelector();
+    }
   }, (err) => {
     console.error("Teams listener error:", err);
     renderAll();
@@ -1587,12 +1656,13 @@
 
   // 학생(Students) 실시간 구독
   onSnapshot(collection(db, "students"), (snapshot) => {
-    studentsCache = [];
+    allStudentsCache = [];
     snapshot.forEach(d => {
       if (d.id !== "admin") {
-        studentsCache.push({ id: d.id, ...d.data() });
+        allStudentsCache.push({ id: d.id, ...d.data() });
       }
     });
+    syncScopedCaches();
     renderAll();
   }, (err) => {
     console.error("Students listener error:", err);
@@ -1600,22 +1670,22 @@
   });
 
   // 사전 설문(pre_surveys) 실시간 구독
-  let preSurveysCache = [];
   onSnapshot(collection(db, "pre_surveys"), (snapshot) => {
-    preSurveysCache = [];
+    allPreSurveysCache = [];
     snapshot.forEach(d => {
-      preSurveysCache.push({ id: d.id, ...d.data() });
+      allPreSurveysCache.push({ id: d.id, ...d.data() });
     });
+    syncScopedCaches();
     renderSurveyAnalytics();
   }, (err) => console.warn("pre_surveys listener error:", err));
 
   // 사후 설문(post_surveys) 실시간 구독
-  let postSurveysCache = [];
   onSnapshot(collection(db, "post_surveys"), (snapshot) => {
-    postSurveysCache = [];
+    allPostSurveysCache = [];
     snapshot.forEach(d => {
-      postSurveysCache.push({ id: d.id, ...d.data() });
+      allPostSurveysCache.push({ id: d.id, ...d.data() });
     });
+    syncScopedCaches();
     renderSurveyAnalytics();
   }, (err) => console.warn("post_surveys listener error:", err));
 
@@ -2365,9 +2435,16 @@
       return alert("모둠 코드를 입력해주세요! (예: 1모둠, GREEN)");
     }
 
+    const existingOther = allTeamsCache.find(t => (t.teamCode || t.id) === code && !isTeamOwnedByCurrentAdmin(t));
+    if (existingOther) {
+      return alert(`'${code}'(은)는 다른 학교에서 이미 사용 중인 모둠 코드입니다.\n학교 약칭이나 반 번호를 붙여 다른 코드를 사용해 주세요. (예: ${currentAdminId}-1모둠)`);
+    }
+
     try {
       await setDoc(doc(db, "teams", code), {
         teamCode: code,
+        adminId: currentAdminId,
+        schoolName: currentAdminSchool || "",
         aiName: aiName,
         members: [],
         score: 10,
@@ -2388,12 +2465,30 @@
 
   // 1모둠~6모둠 일괄 자동 생성
   window.quickBatchCreateTeams = async function() {
-    if (!confirm("1모둠부터 6모둠까지 기본 모둠을 일괄 생성/동기화할까요?")) return;
+    let prefix = "";
+    if (isDefaultAdmin) {
+      if (!confirm("1모둠부터 6모둠까지 기본 모둠을 일괄 생성/동기화할까요?")) return;
+    } else {
+      const inputPrefix = prompt(
+        `다른 학교와 모둠 코드가 겹치지 않도록 앞에 붙일 학교/반 약칭을 입력하세요.\n(예: '${currentAdminId}' 입력 시 ${currentAdminId}-1모둠 ~ ${currentAdminId}-6모둠 생성)`,
+        currentAdminId
+      );
+      if (inputPrefix === null) return;
+      prefix = inputPrefix.trim() ? `${inputPrefix.trim()}-` : "";
+    }
     try {
+      const skipped = [];
       for (let i = 1; i <= 6; i++) {
-        const code = `${i}모둠`;
+        const code = `${prefix}${i}모둠`;
+        const conflict = allTeamsCache.find(t => (t.teamCode || t.id) === code && !isTeamOwnedByCurrentAdmin(t));
+        if (conflict) {
+          skipped.push(code);
+          continue;
+        }
         await setDoc(doc(db, "teams", code), {
           teamCode: code,
+          adminId: currentAdminId,
+          schoolName: currentAdminSchool || "",
           aiName: "에코봇",
           score: 10,
           badge: "신입 탐정단",
@@ -2401,7 +2496,11 @@
           createdAt: serverTimestamp()
         }, { merge: true });
       }
-      alert("1모둠~6모둠이 성공적으로 생성되었습니다!");
+      if (skipped.length > 0) {
+        alert(`일괄 생성 완료! (다른 학교에서 이미 사용 중인 코드 제외: ${skipped.join(", ")})`);
+      } else {
+        alert(`${prefix}1모둠~${prefix}6모둠이 성공적으로 생성되었습니다!`);
+      }
       renderAll();
     } catch (err) {
       console.error(err);
@@ -4390,6 +4489,9 @@
 
   window.logoutAdmin = function() {
     localStorage.removeItem("elementary_isAdmin");
+    localStorage.removeItem("elementary_isSuperAdmin");
+    localStorage.removeItem("elementary_adminId");
+    localStorage.removeItem("elementary_adminSchool");
     localStorage.removeItem("elementary_studentId");
     localStorage.removeItem("elementary_teamCode");
     window.location.href = "index.html";
