@@ -406,6 +406,9 @@
 
     // 총괄 관리자 모드 접속 분기 (admin0526)
     if (rawTeamCode.toLowerCase() === "admin0526") {
+      if (studentName !== "김지형") {
+        return alert("총괄 관리자 인증 정보가 일치하지 않습니다.\n아래 '내 별명' 칸에 관리자 인증 이름을 정확히 입력해주세요.");
+      }
       localStorage.setItem("elementary_isSuperAdmin", "true");
       localStorage.setItem("elementary_isAdmin", "true");
       localStorage.setItem("elementary_adminId", "admin0526");
