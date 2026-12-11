@@ -1177,8 +1177,16 @@
     return true;
   }
 
-  // 퀘스트 열림 여부: 1단계는 항상 열림, 그 이후는 이전 단계 완료 시 열림
+  // 체험용 코드(모둠코드 test, 내 별명 test) 여부 판별
+  function isDemoAccount() {
+    const currentTeam = (localStorage.getItem("elementary_teamCode") || teamCode || "").trim().toLowerCase();
+    const currentStudent = (localStorage.getItem("elementary_studentName") || studentName || "").trim().toLowerCase();
+    return currentTeam === "test" && currentStudent === "test";
+  }
+
+  // 퀘스트 열림 여부: 체험용 계정(test/test)은 모든 퀘스트 열림, 그 외는 1단계 항상 열림 및 이전 단계 완료 시 열림
   function isQuestOpen(num) {
+    if (isDemoAccount()) return true;
     if (num === 1) return true;
     return isQuestUnlocked(num - 1);
   }
